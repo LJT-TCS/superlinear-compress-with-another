@@ -311,7 +311,7 @@ Assume $M : \code{Automaton}\ n\ k$ ($n \ge 2$) satisfies \code{Strongly\allowbr
 \label{lem:word-corank}
 Under \code{Max\allowbreak{}Corank\allowbreak{}One\allowbreak{}Letters M}:
 \begin{enumerate}
-  \item For every subset $S \subseteq Q$ and letter $a \in \code{Fin}\ k$, $|S| \le |\delta(S, a)| + 1$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}image\ub{}step\ub{}ge}). By induction on $w \in (\code{Fin}\ k)^*, $ $n \le |\delta(Q, w)| + |w|$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}image\ub{}word\ub{}ge}).
+  \item For every subset $S \subseteq Q$ and letter $a \in \code{Fin}\ k$, $|S| \le |\delta(S, a)| + 1$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}image\ub{}step\ub{}ge}). By induction on $w \in (\code{Fin}\ k)^*$, $n \le |\delta(Q, w)| + |w|$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}image\ub{}word\ub{}ge}).
   \item If a word $u$ reaches a fiber $F \subseteq Q$ (collapsed to a single state by $w$) with $|u| + 2 \le |F|$, then $|\delta(Q, u) \cap F| \ge (n - |u|) + |F| - n \ge 2$, forcing an immediate distinct partner $r \neq q$ with $\delta(r, u \mathbin{+\!\!+} w) = \delta(q, u \mathbin{+\!\!+} w)$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}fiber\ub{}overflow\ub{}merge}).
 \end{enumerate}
 \end{lemma}
