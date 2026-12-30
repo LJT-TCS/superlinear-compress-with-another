@@ -1,0 +1,55 @@
+'Research.not_question' depends on axioms: [propext, Classical.choice, Quot.sound]
+Research.M_d_star_stronglyConnected (d : Nat) (hd : 1 ≤ d) : Research.StronglyConnected (Research.M_d_star d hd)
+'Research.M_d_star_stronglyConnected' depends on axioms: [propext, Classical.choice, Quot.sound]
+Research.M_d_star_synchronizing (d : Nat) (hd : 1 ≤ d) : Research.Synchronizing (Research.M_d_star d hd)
+'Research.M_d_star_synchronizing' depends on axioms: [propext, Classical.choice, Quot.sound]
+Research.Psi_inv_step {d : Nat} (hd : 3 ≤ d) (s1 s2 : Research.State d) (isB : Bool) (hinv : Research.Inv_d s1 s2) :
+  Research.Psi_inv s1 s2 ≤ 1 + Research.Psi_inv (Research.stepState ⋯ s1 isB) (Research.stepState ⋯ s2 isB)
+'Research.Psi_inv_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Research.not_mergesWithAnother_P_lt_muP {d : Nat} (hd : 3 ≤ d) (w : List (Fin 2)) (hlen : w.length < Research.muP d) :
+  ¬Research.MergesWithAnother (Research.M_d_star d ⋯) (Research.encodeState Research.State.P) w
+'Research.not_mergesWithAnother_P_lt_muP' depends on axioms: [propext, Classical.choice, Quot.sound]
+Research.trimmed_funnel_finite_d_domination (d : Nat) :
+  128 * Research.muTrimmed d * Research.muTrimmed d =
+      Research.nTrimmed d * Research.nTrimmed d * Research.nTrimmed d +
+        (384 * d * d * d * d + 1792 * d * d * d + 2304 * d * d + 1920 * d + 1088) ∧
+    Research.nTrimmed d * Research.nTrimmed d * Research.nTrimmed d < 128 * Research.muTrimmed d * Research.muTrimmed d
+'Research.trimmed_funnel_finite_d_domination' depends on axioms: [propext, Classical.choice, Quot.sound]
+Research.maxCorankOne_image_word_ge {n k : Nat} {M : Research.Automaton n k} (hcor : Research.MaxCorankOneLetters M)
+  (w : List (Fin k)) : n ≤ Research.setCard (Research.image M (fun x => True) w) + w.length
+'Research.maxCorankOne_image_word_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+Research.A0245_Epoch9TabuCountermodels61To70.maxCorankOne_cwa_quarter_square {n k : Nat} (hn : 2 ≤ n)
+  (M : Research.Automaton n k) (hsc : Research.StronglyConnected M) (hsync : Research.Synchronizing M)
+  (hcor : Research.MaxCorankOneLetters M) (q : Fin n) : ∃ w, w.length ≤ n * n / 4 ∧ Research.MergesWithAnother M q w
+'Research.A0245_Epoch9TabuCountermodels61To70.maxCorankOne_cwa_quarter_square' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Research.A0245_Epoch9TabuCountermodels61To70.corankOne_cwa_quarter_square {n k : Nat} (hn : 2 ≤ n)
+  (M : Research.Automaton n k) (hsc : Research.StronglyConnected M) (hsync : Research.Synchronizing M)
+  (hcor : Research.CorankOneLetters M) (q : Fin n) : ∃ w, w.length ≤ n * n / 4 ∧ Research.MergesWithAnother M q w
+'Research.A0245_Epoch9TabuCountermodels61To70.corankOne_cwa_quarter_square' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Research.A0245_Epoch9TabuCountermodels61To70.tabu70_two_scale_clock_linear_collapse :
+  Research.StronglyConnected Research.A0245_Epoch9TabuCountermodels61To70.M_tabu70 ∧
+    Research.Synchronizing Research.A0245_Epoch9TabuCountermodels61To70.M_tabu70 ∧
+      Research.MergesWithAnother Research.A0245_Epoch9TabuCountermodels61To70.M_tabu70 ⟨0, ⋯⟩ [1, 0]
+'Research.A0245_Epoch9TabuCountermodels61To70.tabu70_two_scale_clock_linear_collapse' depends on axioms: [propext,
+ Quot.sound]
+Research.A0245_Epoch9TabuCountermodels61To70.epoch9_master_settlement :
+  ¬Research.Question ∧
+    ¬Research.LinearCompressWithAnotherConjecture ∧
+      (∀ (n k : Nat),
+          2 ≤ n →
+            ∀ (M : Research.Automaton n k),
+              Research.StronglyConnected M →
+                Research.Synchronizing M →
+                  Research.CorankOneLetters M →
+                    ∀ (q : Fin n), ∃ w, w.length ≤ n * n / 4 ∧ Research.MergesWithAnother M q w) ∧
+        (∀ (d : Nat),
+            Research.nTrimmed d * Research.nTrimmed d * Research.nTrimmed d <
+              128 * Research.muTrimmed d * Research.muTrimmed d) ∧
+          413500394070736 + Research.A0245_Epoch9TabuCountermodels61To70.epoch9RoundNewInstances.sum = 413505230142892
+'Research.A0245_Epoch9TabuCountermodels61To70.epoch9_master_settlement' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

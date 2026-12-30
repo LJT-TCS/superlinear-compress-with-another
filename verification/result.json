@@ -1,0 +1,70 @@
+{
+  "accepted": true,
+  "exact_target": "Research.Question",
+  "target_resolution": "negated",
+  "declaration": "Research.not_question",
+  "corank_one_declaration": "Research.A0245_Epoch9TabuCountermodels61To70.corankOne_cwa_quarter_square",
+  "max_corank_one_declaration": "Research.A0245_Epoch9TabuCountermodels61To70.maxCorankOne_cwa_quarter_square",
+  "theorem_declarations_checked": true,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "fresh_kernel_replay": false,
+  "kernel_replay_executed": true,
+  "lean_module_count": 15,
+  "source_sha256": {
+    "Research.lean": "313d84aed8f5225c235c8a6db57f6f8523a5c18d43db705b81157563565f3907",
+    "Research/A0178.lean": "346ceea30c1831c85edd84f1188b9c8ee3e371059764f09c9a7fc5e696c1d392",
+    "Research/A0179.lean": "a529e58535146d30df205872faa4fed4aa105facf54735c2f02e997139a5fca9",
+    "Research/A0180.lean": "1d3e9a7ef4130c19d6e3163f877fab4ec139eb1dfe9d181058ca95b6707de9e9",
+    "Research/A0238_UniversalAutomatonFittingBridge.lean": "698d26847700771d932d418473fff402b997988810e1ac3a2bb81a13ed55eb44",
+    "Research/A0241_Epoch8TabuCountermodels51To60.lean": "c6f9a3bb8df053d76e74bd7d0258b5991335c1ee0524ad4e132f16a0e963012f",
+    "Research/A0242_SharpRidgeClockAutomaton.lean": "16f6bf189611820d9c84d915cf3db14fff9442f72f773db42a831b9b6fbb6841",
+    "Research/A0243_SubBellmanCoreInequalities.lean": "4444ac31b6a6803d831b01d7184e422b04b4fdea907e72658089973e802aacdc",
+    "Research/A0244_QuestionRefutationAndQuarterSquare.lean": "fb51ad57ca7f76942cbc01dd722cd4f07ef5f0c6c0b3011a35a5119ef2d7c647",
+    "Research/A0245_Epoch9TabuCountermodels61To70.lean": "81930fba674acca4879d65c31c1f86518d7fd78c5499055ccb06423f6c18ef64",
+    "Research/Automata.lean": "01ec8deb48354b02164dd7b50afb361098d053aa03af6307827ae93042690bba",
+    "Research/Definitions.lean": "c5ef160cbcf5e9f8c3ed27efd82717919b55213ed1473f2519be29128f7f7140",
+    "Research/Proofs/A0013/Count.lean": "1e5102d63da2a55c8f0d6de37cb8071072eb1a28cfd3f618b7202987c1682dca",
+    "Research/Question.lean": "34a5f1e8c00eefca6cabb997560ed22ccaf5122a2350f26e965f3f7c2fd44287",
+    "Research/Sanity.lean": "e57757fe4df3628e8ab373eafd37d65308fb3db7fd1fdffcb88602bbf046b098"
+  },
+  "steps": [
+    {
+      "command": [
+        "lake",
+        "build"
+      ],
+      "exit_code": 0,
+      "log": "build.log"
+    },
+    {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "verification/ExactTarget.lean"
+      ],
+      "exit_code": 0,
+      "log": "exact-target.log"
+    },
+    {
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "--verbose",
+        "Research"
+      ],
+      "exit_code": 0,
+      "log": "kernel-replay.log"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+name = "superlinear_compress_with_another"
+version = "1.0.0"
+defaultTargets = ["Research"]
+
+[[lean_lib]]
+name = "Research"

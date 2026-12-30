@@ -1,0 +1,16 @@
+ℹ [4/17] Replayed Research.Question
+info: Research/Question.lean:14:0: Research.Question : Prop
+info: Research/Question.lean:15:0: 'Research.question_iff_source_statement' does not depend on any axioms
+ℹ [5/17] Replayed Research.Sanity
+info: Research/Sanity.lean:19:0: Research.CernyConjecture : Prop
+info: Research/Sanity.lean:20:0: Research.LinearCompressWithAnotherConjecture : Prop
+info: Research/Sanity.lean:21:0: 'Research.general_implies_binary_corank_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Research/Sanity.lean:22:0: 'Research.empty_word_never_merges' does not depend on any axioms
+✔ [10/17] Built Research.A0178 (2.7s)
+✔ [11/17] Built Research.A0179 (4.1s)
+✔ [12/17] Built Research.A0238_UniversalAutomatonFittingBridge (4.0s)
+✔ [13/17] Built Research.A0241_Epoch8TabuCountermodels51To60 (1.2s)
+✔ [14/17] Built Research.A0244_QuestionRefutationAndQuarterSquare (37s)
+✔ [15/17] Built Research.A0245_Epoch9TabuCountermodels61To70 (9.7s)
+✔ [16/17] Built Research (1.2s)
+Build completed successfully (17 jobs).
