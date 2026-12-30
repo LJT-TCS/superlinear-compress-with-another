@@ -1,0 +1,443 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=20mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{hyperref}
+
+\definecolor{primary}{RGB}{18,67,126}
+\definecolor{accent}{RGB}{153,51,28}
+\definecolor{surface}{RGB}{242,246,251}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=primary,
+  urlcolor=primary,
+  pdftitle={Pure-Std Lean 4.29.1 Refutation of the Linear Compress-With-Another Conjecture and Exact Quarter-Square Corank-One Bound},
+  pdfauthor={Zhuang Mengjin}
+}
+
+\setlength{\parskip}{5pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+\emergencystretch=3em
+\newcommand{\ub}{\textunderscore\allowbreak}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{4pt}\noindent\colorbox{surface}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{3pt}\textbf{\color{primary}#1.}\hspace{0.4em}#2\vspace{3pt}%
+    }%
+  }\vspace{4pt}%
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\rt}{\operatorname{rt}}
+\newcommand{\corank}{\operatorname{corank}}
+
+\title{\textbf{\Large Pure-\code{Std} Lean 4.29.1 Refutation of the\\[2pt] Linear Compress-With-Another Conjecture,\\[2pt]
+a $\frac{1}{8\sqrt{2}}\,n^{3/2}$ Sharp-Ridge Clock Family,\\[2pt] and an Exact $\lfloor n^2/4 \rfloor$ Corank-One Bound}}
+\author{Zhuang Mengjin\\
+\small National University of Singapore $\cdot$ \code{zhuang\ub{}mengjin@u.nus.edu}\\
+\small Repository: \href{https://github.com/LJT-TCS/superlinear-compress-with-another}{\code{LJT-TCS/superlinear-compress-with-another}}\\
+\small Toolchain: \code{leanprover/lean4:v4.29.1} (\code{Init}/\code{Std} only, zero \code{Mathlib})}
+\date{December 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+For a state $q$ in a deterministic finite semiautomaton $M = (Q, \Sigma, \delta)$ with $n = |Q| \ge 2$ states, the \emph{compress-with-another threshold} $\mu(M, q)$ is the minimum length of a word $w \in \Sigma^*$ satisfying $\delta(p, w) = \delta(q, w)$ for some distinct initial state $p \neq q$. In his 2026 open-problems survey (\emph{EPTCS}~451, pp.~33--47; \code{ar\allowbreak{}Xiv:2608.24245v2}), Marek Szyku\l{}a conjectured (Conjecture~6) that $\mu(M, q) \le O(n)$ holds uniformly across all strongly connected synchronizing $n$-state automata. On December~20, 2026, Seth Douglas and Nidhal Mghirbi (\emph{finite.works}, Zenodo \code{10.5281/zenodo.25461657}) independently announced a written binary refutation of Conjecture~6 of order $12 d^2 + 9 d + 1$ with threshold $3 d^3 + 3 d^2 + 4 d + 3 \sim \frac{1}{8\sqrt{3}}\,n^{3/2}$ (explicitly noting no Lean formalization).
+
+In this paper we present:
+(1)~the first machine-checked formal refutation \code{Research.not\ub{}question : $\neg$ Research.Question} of Szyku\l{}a's Conjecture~6 in pure-\code{Std} Lean~4.29.1 (zero \code{Mathlib}, depending solely on standard axioms [\code{propext}, \code{Classical.choice}, \code{Quot.sound}]), constructing the binary ($k = 2$) clock-and-spent-list family $M_d^*$ (\code{M\ub{}d\ub{}star}) of order $n^*(d) = 12 d^2 + 9 d + 1$, proving strong connectivity and synchronization for all $d \ge 1$, certifying the lower bound $\mu(M_d^*, P) \ge \mu_P(d) = 3 d^3 + 3 d^2 + 4 d + 3$ for all $d \ge 3$ via a forward-closed syntactic funnel invariant $\mathrm{Inv}_d$ and a three-layer loop-free sub-Bellman potential $\Psi_{\mathrm{inv}}$, and refuting every linear constant $C > 0$ at $d = 4C + 3$;
+(2)~a sharper binary trimmed-funnel clock family $M_d^{**}$ of order $n^{**}(d) = 8 d^2 + 8 d + 4$ and threshold $\mu^{**}(d) = 2 d^3 + 3 d^2 + 3 d + 3$, strictly exceeding $\frac{1}{8\sqrt{2}}\,(n^{**})^{3/2}$ for every $d \in \mathbb{N}$ (\code{trimmed\ub{}funnel\ub{}finite\ub{}d\ub{}domination}, a $\sqrt{3/2} \approx 1.2247\times$ constant gain over $\frac{1}{8\sqrt{3}}$), together with a variational proof that $\frac{1}{8\sqrt{2}}$ is optimal among single-cycle clock-and-spent-list architectures and a kernel-verified $3$-letter collapse countermodel \code{M\ub{}tabu70}; and
+(3)~an unconditional, exact zero-error upper bound $\mu(M, q) \le \lfloor n^2 / 4 \rfloor$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}cwa\ub{}quarter\ub{}square} and \code{corank\allowbreak{}One\ub{}cwa\ub{}quarter\ub{}square}) for all $n \ge 2$, $k \ge 1$ strongly connected synchronizing automata whose letters have deficiency at most~$1$, eliminating the $+ O(n^{5/3})$ cover error term of Xinping Su's general $\frac{n^2}{4} + O(n^{5/3})$ theorem (\code{hexagon:2612.02740v1}) in the corank-one regime of Szyku\l{}a's still-open Conjecture~8. All four settlement modules (\code{A0242}--\code{A0245}) compact by $51.07\%$ from $1{,}400$ lines down to $685$ total lines and pass standalone \code{leanchecker --fresh} kernel replay.
+\end{abstract}
+
+\section{Problem Specification in Pure-\code{Std} Lean 4.29.1 and Main Theorems}
+\label{sec:intro}
+
+Let $M = (Q, \Sigma, \delta)$ be a complete deterministic finite semiautomaton with state set $Q = \code{Fin}\ n$ ($n \ge 2$), alphabet $\Sigma = \code{Fin}\ k$, and right transition action $\delta : Q \times \Sigma^* \to Q$ (\code{eval M q w}). An automaton $M$ is \emph{strongly connected} (\code{Strongly\allowbreak{}Connected M}) if every state reaches every other state, and \emph{synchronizing} (\code{Synchronizing M}) if it admits a reset word $w_{\mathrm{sync}}$ mapping all $n$ states to a single state.
+
+In \code{Research/Definitions.lean} ($38$ lines) and \code{Research/Question.lean} ($17$ lines), both frozen untouched across the entire project history, the \emph{compress-with-another} predicate and Szyku\l{}a's Conjecture~6~\cite{Szykula2026} are specified verbatim in pure-\code{Init}/\code{Std} Lean~4.29.1:
+\begin{align}
+  \code{Merges\allowbreak{}With\allowbreak{}Another}\ M\ q\ w &:\equiv \exists p \in \code{Fin}\ n,\ p \neq q \land \code{eval}\ M\ p\ w = \code{eval}\ M\ q\ w, \label{eq:mwa}\\
+  \code{Question} &\leftrightarrow \code{Linear\allowbreak{}Compress\allowbreak{}With\allowbreak{}Another\allowbreak{}Conjecture} \nonumber\\
+  &:\equiv \exists C \in \mathbb{N},\ 0 < C \land \forall n, k \in \mathbb{N},\ 2 \le n \to \forall M : \code{Automaton}\ n\ k, \nonumber\\
+  &\qquad \code{Strongly\allowbreak{}Connected}\ M \to \code{Synchronizing}\ M \to \forall q : \code{Fin}\ n, \nonumber\\
+  &\qquad \exists w : \code{List}\ (\code{Fin}\ k),\ |w| \le C \cdot n \land \code{Merges\allowbreak{}With\allowbreak{}Another}\ M\ q\ w. \label{eq:question}
+\end{align}
+Writing $\mu(M, q) = \min\{|w| : \code{Merges\allowbreak{}With\allowbreak{}Another}\ M\ q\ w\}$, an elementary cycle-removal argument on the unordered distinct-pair graph $\binom{Q}{2}$ gives $\mu(M, q) \le \binom{n}{2}$ for every synchronizing automaton. Note a crucial subtlety emphasized by both Szyku\l{}a~\cite{Szykula2026} and Su~\cite{Su2026}: the partner $p \neq q$ in~\eqref{eq:mwa} is any distinct \emph{initial} state at time~$0$, so if $q$ visits an intermediate state $z = \delta(q, u)$ having a short local collision word $v$, that collision only witnesses $\code{Merges\allowbreak{}With\allowbreak{}Another}\ M\ q\ (u \mathbin{+\!\!+} v)$ if a partner of $z$ already lies inside the current image $\delta(Q, u)$.
+
+Alongside the general conjecture~\eqref{eq:question}, \code{Research/Definitions.lean} records the corank-one letter predicate \code{CorankOneLetters M} ($|\delta(Q, a)| + 1 = n$ for all $a \in \code{Fin}\ k$) (generalized in \code{A0244} to \code{MaxCorankOneLetters M} ($n \le |\delta(Q, a)| + 1$ for all $a \in \code{Fin}\ k$), allowing both permutations and deficiency-$1$ letters) and the restricted open problem \code{Binary\allowbreak{}Corank\allowbreak{}One\allowbreak{}Linear\allowbreak{}Conjecture} ($\mu(M, q) \le C n$ under \code{Corank\allowbreak{}One\allowbreak{}Letters M} for $k = 2$).
+
+We establish three main theorems, formalized across modules \code{Research/A0242}--\code{Research/A0245} ($685$ total lines after $51.07\%$ compaction from the $1{,}400$-line pre-compaction baseline):
+
+\begin{theorem}[Unconditional Pure-\code{Std} Lean 4.29.1 Refutation of Conjecture~6; \code{A0242}--\code{A0244}]
+\label{thm:not-question}
+For every integer $d \ge 1$, there is an explicit binary ($k = 2$) automaton $M_d^* = \code{M\ub{}d\ub{}star}\ d$ on $n^*(d) = 12 d^2 + 9 d + 1$ states that is both strongly connected (\code{M\ub{}d\ub{}star\ub{}strongly\allowbreak{}Connected}) and synchronizing (\code{M\ub{}d\ub{}star\ub{}synchronizing}, with reset word of length $6m + 1 + m(m - 3d + 1) = 9 d^4 + 9 d^3 + 21 d^2 + 21 d + 1$ where $m = 3d(d+1)$). For every $d \ge 3$, its distinguished state $P = \code{encode\allowbreak{}State}\ \code{State.P}$ satisfies
+\[
+  \mu(M_d^*, P) \ge \mu_P(d) := 3 d^3 + 3 d^2 + 4 d + 3
+\]
+(\code{not\ub{}merges\allowbreak{}With\allowbreak{}Another\ub{}P\ub{}lt\ub{}mu\allowbreak{}P}; attained with equality for every $d \ge 3$ by $w^* = b\,a^{m+1}\,(b\,a^{m - 3d})^d\,b$ merging $P$ with $A_{m-1}$ at $S_{3d}$; at $d = 1, 2$, $\mu(M_1^*, P) = 12 < 13$ and $\mu(M_2^*, P) = 45 < 47$, showing $d \ge 3$ is sharp). In particular, for any candidate linear constant $C > 0$, setting $d = 4C + 3 \ge 7$ yields
+\begin{equation}
+  \mu_P(4C + 3) - C \cdot n^*(4C + 3) = 156 C^2 + 276 C + 123 > 0, \label{eq:linear-gap}
+\end{equation}
+proving \code{Research.not\ub{}question : $\neg$ Research.Question} and $\neg$\code{Linear\allowbreak{}Compress\allowbreak{}With\allowbreak{}Another\allowbreak{}Conjecture}.
+\end{theorem}
+
+\begin{theorem}[Sharp-Ridge $\frac{1}{8\sqrt{2}}\,n^{3/2}$ Constant, Variational Ceiling, and $3$-Letter Collapse; \code{A0244}--\code{A0245}]
+\label{thm:sharp-ridge}
+Within the single-cycle binary clock-and-spent-list design space parameterized by $(R, L) = (\alpha d, \beta d)$ ($\alpha > 1$, $\beta \ge 1$) and entry/exit funnel lengths, the asymptotic ratio $\mu(P) / n^{3/2}$ is bounded above by the variational envelope
+\[
+  C(\alpha, \beta) = \frac{\min(1, \alpha - 1)}{8\sqrt{\alpha \beta}} \le \frac{1}{8\sqrt{2}} \approx 0.088388,
+\]
+attained uniquely at $(\alpha, \beta) = (2, 1)$. Setting $R = 2d + 1$, $L = d + 1$, $m = R L = 2d^2 + 3d + 1$, and trimmed funnels $|I| = |E| = m - d$ gives the binary family $M_d^{**}$ of order $n^{**}(d) = 8 d^2 + 8 d + 4$ and exact threshold $\mu^{**}(d) = 2 d^3 + 3 d^2 + 3 d + 3$ (certified on paper for $d \ge 3$ by the same potential DAG and verified in Python across all $294{,}329$ $\mathrm{Inv}_d$ state pairs for $3 \le d \le 8$, while Lean formalizes the exact domination identity~\eqref{eq:trimmed-dom} below as \code{trimmed\ub{}funnel\ub{}finite\ub{}d\ub{}domination}). That identity
+\begin{equation}
+  128\,\mu^{**}(d)^2 = n^{**}(d)^3 + \bigl(384 d^4 + 1792 d^3 + 2304 d^2 + 1920 d + 1088\bigr) > n^{**}(d)^3 \label{eq:trimmed-dom}
+\end{equation}
+holds for every $d \in \mathbb{N}$, improving the $\frac{1}{8\sqrt{3}}\,n^{3/2}$ constant by $\sqrt{3/2} \approx 1.2247\times$ ($+22.47\%$). Conversely, decoupling the entry pulse and contraction step across $k = 3$ letters collapses $\mu(P)$ to $O(n)$, exemplified by the kernel-verified $6$-state, $3$-letter strongly connected synchronizing witness \code{M\ub{}tabu70} where state~$0$ merges in $2$ steps (\code{tabu70\ub{}two\ub{}scale\ub{}clock\ub{}linear\ub{}collapse}).
+\end{theorem}
+
+\begin{theorem}[Exact Zero-Error $\lfloor n^2/4 \rfloor$ Theorem for \code{(Max)Corank\allowbreak{}One\allowbreak{}Letters}; \code{A0244}--\code{A0245}]
+\label{thm:corank-one}
+For all integers $n \ge 2$ and $k \ge 1$, every automaton $M : \code{Automaton}\ n\ k$ satisfying \code{Strongly\allowbreak{}Connected M}, \code{Synchronizing M}, and \code{Max\allowbreak{}Corank\allowbreak{}One\allowbreak{}Letters M} (hence in particular \code{Corank\allowbreak{}One\allowbreak{}Letters M}), and every state $q : \code{Fin}\ n$, there exists a word $w \in (\code{Fin}\ k)^*$ such that
+\begin{equation}
+  |w| \le \lfloor n^2 / 4 \rfloor \quad \text{and} \quad \code{Merges\allowbreak{}With\allowbreak{}Another}\ M\ q\ w \label{eq:quarter-square}
+\end{equation}
+(\code{max\allowbreak{}Corank\allowbreak{}One\ub{}cwa\ub{}quarter\ub{}square} and \code{corank\allowbreak{}One\ub{}cwa\ub{}quarter\ub{}square}). The bound $\lfloor n^2 / 4 \rfloor$ has zero lower-order additive error and is exact at $n = 2$ ($\mu = 1 = \lfloor 4/4 \rfloor$) and on the $3$-state \v{C}ern\'y automaton $\mathcal{C}_3$ ($n = 3$, $\mu = 2 = \lfloor 9/4 \rfloor$).
+\end{theorem}
+
+\takeaway{Scope Separation Between Kernel Automaton Proofs and Parametric Identities}{In \code{A0242}--\code{A0245}, the full automaton transition structure, strong connectivity, synchronization, and sub-Bellman lower bound are formalized directly for $M_d^*$ ($n^* = 12 d^2 + 9 d + 1$, settling \code{Research.not\ub{}question}), for \code{M\ub{}tabu70}, and for all \code{(Max)Corank\allowbreak{}One\allowbreak{}Letters} automata (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}cwa\ub{}quarter\ub{}square}), while \code{trimmed\ub{}funnel\ub{}finite\ub{}d\ub{}domination} formalizes the exact polynomial domination identity~\eqref{eq:trimmed-dom} of the sharper $(2d+1, d+1)$ trimmed-funnel parameters $(n^{**}, \mu^{**})$.}
+
+\section{Head-to-Head Comparison With Contemporary 2026 Literature}
+\label{sec:comparison}
+
+The compress-with-another threshold moved rapidly between August and December~2026 across four closely connected papers. Table~\ref{tab:comparison} summarizes their exact scope, asymptotic bounds, concrete witnesses, and formal verification status side by side with our work.
+
+\begin{table}[!htbp]
+\centering
+\caption{Head-to-head comparison of 2026 results on the compress-with-another threshold $\mu(M, q)$.}
+\label{tab:comparison}
+\footnotesize
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth} >{\raggedright\arraybackslash}p{0.16\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.19\linewidth}@{}}
+\toprule
+\textbf{Work \& Identifier} & \textbf{Automaton Regime} & \textbf{Main Threshold / Bound \& Concrete Parameters} & \textbf{Lean Verification} \\
+\midrule
+Szyku\l{}a~\cite{Szykula2026} (Aug / 18 Nov 2026), \code{ar\allowbreak{}Xiv:2608.24245v2} & General SC + Sync; Non-Sync; Binary Corank-1 & Poses \textbf{Conjecture~6} ($\mu \le O(n)$) and \textbf{Conjecture~8} ($\mu(q_0) = 4n/3$ on binary corank-1 $\mathcal{A}_k$, $n = 3k + 6$); \textbf{Prop.~7}: $\Theta(n^2)$ on $3$-letter non-synchronizing sink automaton (O\.zarowski, 2017). & None (open-problems survey) \\
+\addlinespace[3pt]
+Wang \& Dong~\cite{WangDong2026} (5 Oct / 10 Nov 2026), \code{ar\allowbreak{}Xiv:2610.07044v2} & Binary ($k = 2$) SC + Sync + Corank-1 ($A_p$) & Completes $2$ omitted boundary transitions of Figure~3 family $A_p$ ($n = 3p$, $p \ge 3$); proves exact $\mu(q_0) = 4p = \frac{4}{3}n$ via $(ba)^p(ab)^p$ and $\rt(A_p) \le 3p^2 + 4p - 1$ ($\alpha \ge 4/3$ corank-1 linear floor). & None (Python checks for $3 \le p \le 1024$) \\
+\addlinespace[3pt]
+Su~\cite{Su2026} (13 / 16 Dec 2026), \code{hexagon:2612.02740v1} & General SC + Sync (arbitrary $k$, arbitrary corank) & Upper bounds $\mu(M, p) \le \frac{n^2 + (10 j^2 + 12 j)n}{4} = \frac{n^2}{4} + O(n^{5/3})$ ($j = \lceil n^{1/3}\rceil$) and $\mu(M, p) \le n + \frac{n}{4}(\sqrt{5n^2 + 8n - 20} - n) \approx 0.3090\,n^2$ via ordered short-word image covers cancelling $\sum_i b_i^2$. & Lean 4.35.0 (\code{Cerny113}, $2$ general upper bounds) \\
+\addlinespace[3pt]
+Douglas \& Mghirbi~\cite{DouglasMghirbi2026} (20 Dec 2026), Zenodo \code{25461657} & Binary ($k = 2$) SC + Sync (high corank) & \textbf{First written refutation of Conjecture~6}: binary clock family of order $n = 12 d^2 + 9 d + 1$ with $\mu = 3 d^3 + 3 d^2 + 4 d + 3 \sim \frac{1}{8\sqrt{3}}\,n^{3/2}$ ($d = 8 \implies n = 841,\ \mu = 1{,}763$); also refutes image-extension Conjecture~1. & \textbf{None} (explicitly marked ``Lean: None'') \\
+\addlinespace[3pt]
+\textbf{This Work} (Dec 2026, \code{A0242}--\code{A0245}), \code{LJT-TCS/c-w-a} & Binary SC + Sync; All-$k$ SC + Sync \code{Max\allowbreak{}Corank\allowbreak{}One} & \textbf{(i)} Pure-\code{Std} Lean proof of $\neg$\code{Question} via $M_d^*$ ($12d^2+9d+1$, $d=4C+3$); \textbf{(ii)} sharper $\frac{1}{8\sqrt{2}}\,n^{3/2}$ trimmed family ($8d^2+8d+4$, $+22.47\%$) + ceiling + $3$-letter collapse; \textbf{(iii)} \textbf{exact zero-error} $\mu \le \lfloor n^2/4 \rfloor$ for \code{(Max)\allowbreak{}Corank\allowbreak{}One\allowbreak{}Letters}. & \textbf{Pure-\code{Std} Lean 4.29.1} ($685$ lines, $0$ \code{Mathlib}, \code{leanchecker} verified) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{1. Attribution and Contrast With Douglas and Mghirbi (December 20, 2026).}
+On December~20, 2026, Douglas and Mghirbi~\cite{DouglasMghirbi2026} published a $37$-page manuscript on \emph{finite.works} (Zenodo DOI \href{https://doi.org/10.5281/zenodo.25461657}{\code{10.5281/zenodo.25461657}}) giving the first public refutation of Szyku\l{}a's Conjecture~6 (alongside a refutation of Kisielewicz and Szyku\l{}a's Conjecture~1 on extending reachable images and a nested-chain barrier for reset certificates). Their binary clock-and-spent-list automaton has $n = 12 d^2 + 9 d + 1$ states and exact prescribed-state collision threshold $\mu = 3 d^3 + 3 d^2 + 4 d + 3 \sim \frac{1}{8\sqrt{3}}\,n^{3/2}$ (rebuilt by six standard-library programs in their archive, including the concrete $d = 8$ witness with $n = 841$ and $\mu = 1{,}763$), while their release record explicitly lists \emph{``Lean: None for this paper.''}
+
+We credit Douglas and Mghirbi's December~20 binary refutation of Conjecture~6 unconditionally. Relative to~\cite{DouglasMghirbi2026}, our contributions advance the frontier in three directions:
+\begin{enumerate}
+  \item \textbf{Machine-Checked Pure-\code{Std} Lean~4.29.1 Settlement:} Shards \code{A0242}--\code{A0244} provide the first formal kernel verification of the $n^*(d) = 12 d^2 + 9 d + 1$ binary refutation family \code{M\ub{}d\ub{}star}, proving strong connectivity and synchronization for every $d \ge 1$, establishing $\mu(M_d^*, P) \ge 3 d^3 + 3 d^2 + 4 d + 3$ for every $d \ge 3$ via an $O(1)$-branch non-recursive sub-Bellman certificate $(\mathrm{Inv}_d, \Psi_{\mathrm{inv}})$ verified purely by integer arithmetic (`omega`/`grind`), and discharging $\neg\code{Research.Question}$ across all $C > 0$ with zero external dependencies and standalone \code{leanchecker --fresh} replay.
+  \item \textbf{Sharper $\frac{1}{8\sqrt{2}}\,n^{3/2}$ Binary Leading Constant and Variational Optimality:} By re-optimizing the period-to-step aspect ratio from $(R, L) = (3d, d+1)$ to the boundary ridge $(R, L) = (2d + 1, d + 1)$ and trimming the entry/exit funnels to length $m - d$, our family $M_d^{**}$ reduces the state count from $12 d^2 + O(d)$ to $8 d^2 + 8 d + 4$ while preserving cubic collision time $2 d^3 + 3 d^2 + 3 d + 3$. This raises the leading constant on $n^{3/2}$ by $\sqrt{3/2} \approx 1.2247\times$ ($+22.47\%$, from $\frac{1}{8\sqrt{3}} \approx 0.07217$ to $\frac{1}{8\sqrt{2}} \approx 0.08839$), lowers the superlinear crossover $\mu > n$ to $n^{**}(4) = 164$ ($\mu^{**}(4) = 191$), and matches the variational ceiling of single-cycle clock-and-spent-list automata (Section~\ref{sec:sharp-ridge}).
+  \item \textbf{Exact Zero-Error $\lfloor n^2/4 \rfloor$ Corank-One Theorem and Fitting-Stabilization Toolkit:} Whereas~\cite{DouglasMghirbi2026} focuses on high-corank counterexamples and reset-certificate barriers, our shards \code{A0238}--\code{A0245} formalize positive structural upper bounds---most notably Theorem~\ref{thm:corank-one} ($\mu(M, q) \le \lfloor n^2 / 4 \rfloor$ for all \code{(Max)Corank\allowbreak{}One\allowbreak{}Letters} automata), Fitting-stabilization onto periodic cores, and half-codimension projected rank-drop laws.
+\end{enumerate}
+
+\paragraph{2. Contrast With Szyku\l{}a (August / November 2026) and Wang \& Dong (October / November 2026).}
+Szyku\l{}a~\cite{Szykula2026} (\href{https://arxiv.org/abs/2608.24245}{\code{ar\allowbreak{}Xiv:2608.24245v2}}, \emph{EPTCS}~451, pp.~33--47) showed in Proposition~7 (attributed to O\.zarowski, 2017) that dropping both synchronizability and strong connectivity allows $\mu(M, q) = \Theta(n^2)$ via a $3$-letter automaton with an absorbing sink and two coprime cycles, motivating Conjecture~6 for strongly connected synchronizing automata. As the sole candidate exceeding $n$ in the synchronizing class, Szyku\l{}a presented D\.zyga's~\cite{Dzyga2018} binary Figure~3 series $\mathcal{A}_k$ ($n = 3k + 6$) and conjectured $\mu(q_0) = \frac{4}{3}n$ via $(ba)^{k+2}(ab)^{k+2}$ (Conjecture~8, revised in \code{v2} from the $(4p+1)$-letter string $(ab)^p a (ab)^p$). Wang and Dong~\cite{WangDong2026} (\href{https://arxiv.org/abs/2610.07044}{\code{ar\allowbreak{}Xiv:2610.07044v2}}) completed the two omitted boundary transitions ($q_0 b = q_1$ and terminal $q_{3p-1}$) to obtain $A_p$ ($n = 3p$, $p \ge 3$), proving $\mu(q_0) = 4p = \frac{4}{3}n$ and $\rt(A_p) \le 3p^2 + 4p - 1$. Crucially, both letters of $A_p$ have corank~$1$ ($|\im(a)| = |\im(b)| = 3p - 1$), whereas in $M_d^*$ letter~$b$ has massive corank $3m - 2 = \frac{3}{4} n^*(d) - \Theta(\sqrt{n^*(d)})$ (mapping all $m$ states of $I$ to $P$ and collapsing $A \cup E$ into $S$). Thus Conjecture~6 fails precisely through high-corank funnel resets, leaving \code{Binary\allowbreak{}Corank\allowbreak{}One\allowbreak{}Linear\allowbreak{}Conjecture} open between Wang and Dong's $\frac{4}{3}n$ lower floor and our $\lfloor n^2/4 \rfloor$ Theorem~\ref{thm:corank-one} ceiling. Moreover, in Section~\ref{sec:corank-one} (\code{Tabu \#68}), we show on $A_p$ itself why standard per-state $\mathbb{Q}^Q$ backward-Krylov dimension arguments cannot reach $4p$ ($\dim_{\mathbb{Q}} \le 3p - 1 < 4p$) and must be lifted to $\mathbb{Q}^{\binom{Q}{2}}$.
+
+\paragraph{3. Contrast With Xinping Su (December 13 / 16, 2026).}
+Su~\cite{Su2026} (\href{https://hexagonmath.org/2612.02740v1}{\code{hexagon:2612.02740v1}}, Zenodo \href{https://doi.org/10.5281/zenodo.25242883}{\code{10.5281/zenodo.25242883}}) proved that for \emph{any} strongly connected synchronizing $n$-state automaton (over arbitrary alphabet and arbitrary letter coranks), every state $p$ satisfies
+\[
+  \mu(M, p) \le \frac{n^2 + (10 j^2 + 12 j)n}{4} = \frac{n^2}{4} + O(n^{5/3}) \quad (j = \lceil n^{1/3} \rceil)
+\]
+and $\mu(M, p) \le n + \frac{n}{4}(\sqrt{5 n^2 + 8 n - 20} - n) = \frac{\sqrt{5}-1}{4} n^2 + O(n)$, formalized in Lean~4.35.0 (\code{Cerny113}). Su's $\frac{n^2}{4} + O(n^{5/3})$ bound uses an ordered cover $Q = \bigcup_i Q f_i$ by near-minimal-rank words of length $L = 2 j n$ so that $\sum_i b_i^2$ cancels between active-set prefix costs and distant-pair incidences, paying an inherent $+ \Theta(n^{5/3})$ penalty (exceeding the trivial bound $\binom{n}{2}$ for small $n$, e.g., $144 > 28$ at $n = 8$). By contrast, when every letter has corank at most~$1$ (\code{Max\allowbreak{}Corank\allowbreak{}One\allowbreak{}Letters M}), our Theorem~\ref{thm:corank-one} uses word-corank subadditivity $|\im(w)| \ge n - |w|$ directly on a greedy BFS tree $B$ of size $\lfloor n/2 \rfloor$ to prove the \emph{exact, zero-error} inequality $\mu(M, q) \le \lfloor n^2/4 \rfloor$ for every $n \ge 2$, while Theorem~\ref{thm:not-question} refutes the general $O(n)$ conjecture left open in~\cite[Section~6]{Su2026}.
+
+\section{The Binary Clock Automaton \code{M\ub{}d\ub{}star} and Sub-Bellman Kernel Proof}
+\label{sec:refutation}
+
+\subsection{Construction, Jump Calculus, Strong Connectivity, and Synchronization (\code{A0242})}
+
+Fix $d \ge 1$ and define the integer parameters (\code{A0242}, lines~4--11):
+\begin{equation}\label{eq:params}
+  \begin{aligned}
+    R &= 3d, & L &= d + 1, & m &= R L = 3d(d+1),\\
+    W &= m - R + 1 = 3d^2 + 1, & B_{\max} &= d W + 2, & \mu_P(d) &= (m + 1) + B_{\max}.
+  \end{aligned}
+\end{equation}
+Expanding~\eqref{eq:params} gives $\mu_P(d) = (3d^2 + 3d + 1) + (3d^3 + d + 2) = 3d^3 + 3d^2 + 4d + 3$. The inductive type \code{State d} partitions the $n^*(d) = 1 + m + (m - R) + m + m = 1 + 4m - R = 12d^2 + 9d + 1$ states into five disjoint components, bijected onto \code{Fin (n\allowbreak{}Star d)} via \code{encode\allowbreak{}State} and \code{decode\allowbreak{}State} (\code{decode\ub{}encode\allowbreak{}State}, \code{encode\ub{}decode\allowbreak{}State}):
+\[
+  Q_d = \{P\} \,\sqcup\, \{A_x : 0 \le x < m\} \,\sqcup\, \{S_y : R \le y < m\} \,\sqcup\, \{E_i : 0 \le i < m\} \,\sqcup\, \{I_i : 0 \le i < m\}.
+\]
+The contraction jump $f(x) = \code{f\allowbreak{}Jump}\ d\ x := x + \lfloor (m - x)/L \rfloor$ satisfies four arithmetic laws proved purely in \code{Nat} (\code{A0242}):
+(i)~$f(0) = R$ and $R \le f(x) < m$ for all $0 \le x < m$ (\code{f\allowbreak{}Jump\ub{}zero}, \code{f\allowbreak{}Jump\ub{}bounds});
+(ii)~$f(x) - R < x$ for all $0 < x < m$ (\code{f\allowbreak{}Jump\ub{}sub\ub{}r\allowbreak{}Par\ub{}lt}), since $\lfloor (m - x)/L \rfloor < R$;
+(iii)~$f(x + 1) - f(x) = 0$ if $L \mid (m - x)$ and $1$ if $L \nmid (m - x)$ (\code{f\allowbreak{}Jump\ub{}step\ub{}eq}, \code{f\allowbreak{}Jump\ub{}step\ub{}ne}), making $f : \{0, \dots, m - 1\} \to \{R, \dots, m - 1\}$ monotone and surjective (\code{f\allowbreak{}Jump\ub{}mono}); and
+(iv)~$f(y + L) = f(y) + d$ for $y + L < m$ (\code{f\allowbreak{}Jump\ub{}add\ub{}l\allowbreak{}Par}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  >=Latex,
+  node distance=16mm and 22mm,
+  block/.style={draw=primary, thick, rounded corners=4pt, fill=surface, minimum height=9mm, minimum width=25mm, align=center, font=\small}
+]
+  \node[block] (P) {$P$\\[-1pt]\scriptsize ($1$ state)};
+  \node[block, right=18mm of P] (I) {$I_0 \xrightarrow{a} \cdots \xrightarrow{a} I_{m-1}$\\[-1pt]\scriptsize ($m$ entry-funnel states)};
+  \node[block, right=18mm of I] (A) {$A_0 \xrightarrow{a} \cdots \xrightarrow{a} A_{m-1}$\\[-1pt]\scriptsize ($m$-cycle clock)};
+  \node[block, below=14mm of A] (S) {$S_R \xrightarrow{a} \cdots \xrightarrow{a} S_{m-1}$\\[-1pt]\scriptsize ($m-R$ spent states)};
+  \node[block, below=14mm of I] (E) {$E_0 \xrightarrow{a} \cdots \xrightarrow{a} E_{m-1}$\\[-1pt]\scriptsize ($m$ exit-funnel states)};
+
+  \draw[->, thick, primary] (P) edge[loop above] node[font=\scriptsize] {$a$} (P);
+  \draw[->, thick, accent] (P) -- node[above, font=\scriptsize] {$b \to I_0$} (I);
+  \draw[->, thick, accent] (I.south west) to[bend left=18] node[below, font=\scriptsize] {$b$ (all $I_i \to P$)} (P.south east);
+  \draw[->, thick, primary] (I) -- node[above, font=\scriptsize] {$a$ at $I_{m-1} \to A_d$} (A);
+  \draw[->, thick, primary] (A) edge[loop above] node[font=\scriptsize] {$a \pmod m$} (A);
+  \draw[->, thick, accent] (A) -- node[right, font=\scriptsize] {$b : A_x \to S_{f(x)}$} (S);
+  \draw[->, thick, primary] (S.north west) to[bend left=16] node[left, font=\scriptsize] {$a$ at $S_{m-1} \to A_0$} (A.south west);
+  \draw[->, thick, accent] (S) edge[loop right] node[font=\scriptsize] {$b$ ($y < m{-}1$)} (S);
+  \draw[->, thick, accent] (S) -- node[above, font=\scriptsize] {$b$ at $S_{m-1} \to E_0$} (E);
+  \draw[->, thick, primary] (E) -- node[left, font=\scriptsize] {$a$ at $E_{m-1} \to I_d$} (I);
+  \draw[->, thick, accent] (E.south east) to[bend right=15] node[below, font=\scriptsize] {$b$ ($i \ge 1 \to S_{f(i-1)}$)} (S.south west);
+  \draw[->, thick, accent] (E) edge[loop left] node[font=\scriptsize] {$b$ at $E_0$} (E);
+\end{tikzpicture}
+\caption{Transition architecture of the binary clock-and-spent-list automaton $M_d^*$ (\code{M\ub{}d\ub{}star}, $k = 2$).}
+\label{fig:automaton}
+\end{figure}
+
+As depicted in Figure~\ref{fig:automaton}, the binary alphabet $\{a, b\} = \{\code{sym\allowbreak{}A}, \code{sym\allowbreak{}B}\}$ acts via \code{step\allowbreak{}State} as follows:
+\begin{itemize}
+  \item \textbf{Clock letter $a$ (\code{is\allowbreak{}B = false}):} Fixes $P \xrightarrow{a} P$; advances $A_x \xrightarrow{a} A_{(x+1) \bmod m}$; advances $S_y \xrightarrow{a} S_{y+1}$ for $y + 1 < m$ and wraps $S_{m-1} \xrightarrow{a} A_0$; advances $E_i \xrightarrow{a} E_{i+1}$ ($i + 1 < m$) with $E_{m-1} \xrightarrow{a} I_d$; and advances $I_i \xrightarrow{a} I_{i+1}$ ($i + 1 < m$) with $I_{m-1} \xrightarrow{a} A_d$.
+  \item \textbf{Pulse letter $b$ (\code{is\allowbreak{}B = true}):} Sends $P \xrightarrow{b} I_0$; jumps $A_x \xrightarrow{b} S_{f(x)}$; fixes $S_y \xrightarrow{b} S_y$ for $y < m - 1$ while ejecting $S_{m-1} \xrightarrow{b} E_0$; fixes $E_0 \xrightarrow{b} E_0$ while mapping $E_i \xrightarrow{b} S_{f(i-1)}$ for $1 \le i < m$; and collapses every entry state $I_i \xrightarrow{b} P$.
+\end{itemize}
+
+\begin{proposition}[Strong Connectivity and Synchronization for All $d \ge 1$; \code{A0242}]
+\label{prop:sc-sync}
+For every $d \ge 1$:
+(1)~Every state reaches $A_0$ via pure-$a$ drains (after an initial $b$ from $P$), and $A_0$ reaches every state via $A_0 \xrightarrow{b} S_R \xrightarrow{a^{m-1-R}} S_{m-1} \xrightarrow{b} E_0 \xrightarrow{a^m} I_d \xrightarrow{b} P \xrightarrow{b} I_0$, establishing \code{M\ub{}d\ub{}star\ub{}strongly\allowbreak{}Connected}.
+(2)~Let $w_3 = a^{3m}$ and $u_{\mathrm{step}} = b\,a^{m - R}$. The prefix $(w_3\,b)\,w_3$ maps every state $q \in Q_d$ into $\{A_0, \dots, A_{m-1}\}$ (states $q \neq P$ enter $A$ under $w_3$, jump into $S$ under $b$, and re-enter $A$ under $w_3$, while $P \xrightarrow{w_3} P \xrightarrow{b} I_0 \xrightarrow{w_3} A$). Each application of $u_{\mathrm{step}}$ maps $A_x \mapsto A_{f(x) - R}$, strictly decreasing positive indices by \code{f\allowbreak{}Jump\ub{}sub\ub{}r\allowbreak{}Par\ub{}lt} while fixing $A_0$. Hence $((w_3\,b)\,w_3)\,u_{\mathrm{step}}^m$ resets $Q_d$ to $\{A_0\}$, proving \code{M\ub{}d\ub{}star\ub{}synchronizing}.
+\end{proposition}
+
+\subsection{Syntactic Pair Invariant $\mathrm{Inv}_d$ and Loop-Free Sub-Bellman Potential $\Psi_{\mathrm{inv}}$ (\code{A0243}--\code{A0244})}
+
+Why does $P$ require $\mu_P(d) = 3 d^3 + 3 d^2 + 4 d + 3$ letters to collide with any other initial state? To emerge from $P$, a word must begin with $b$ (since $P \cdot a = P$ and no state outside $\{P\}$ maps to $P$ under $a$), sending $P \mapsto I_0$ while mapping every $q \in Q_d \setminus \{P\}$ into $\{P\} \cup \{E_0\} \cup \{S_y : R \le y < m\}$. If $q \in I$, then $q \cdot b = P$ swaps roles with $P \cdot b = I_0$; otherwise, draining $I_0 \xrightarrow{a^m} A_d$ without hitting $b$ (which would reset $I_x \mapsto P$) takes $m$ further $a$-steps, delivering the pair to $(A_d, A_y)$ with $R \le y < m$ (or $(A_d, I_d)$ from $E_0$). Once inside the $\{A, S\}$ core, each $b$-jump contracts $(m - x)$ by $\lfloor (m - x)/(d + 1) \rfloor$, forcing $d$ full clock laps of length $W = m - R + 1$ before two $\{A, S\}$ states can synchronize to $S_{m-1}$ or $E_0$.
+
+Formalizing shortest-path distances on $Q_d \times Q_d$ directly in Lean would require graph induction over cyclic pair transitions. Instead, \code{A0243} introduces two structural simplifications that reduce the entire all-$d \ge 3$ lower bound to loop-free linear arithmetic:
+
+\begin{lemma}[Syntactic Funnel-Index Invariant; \code{Inv\ub{}d\ub{}step} in \code{A0243}]
+\label{lem:inv-d}
+Define $\code{is\allowbreak{}IE} : \code{State}\ d \to \code{Option}\ \mathbb{N}$ by $\code{is\allowbreak{}IE}(I_i) = \code{is\allowbreak{}IE}(E_i) = \code{some}\ i$ and $\code{none}$ otherwise, and let
+\[
+  \mathrm{Inv}_d(s_1, s_2) :\equiv \forall x, y,\ \code{is\allowbreak{}IE}(s_1) = \code{some}\ x \to \code{is\allowbreak{}IE}(s_2) = \code{some}\ y \to x = y.
+\]
+Then $\mathrm{Inv}_d(P, s)$ holds for every $s \in Q_d$ (\code{Inv\ub{}d\ub{}P\ub{}left}), and $\mathrm{Inv}_d$ is forward-closed under both $a$ and $b$ for every $d \ge 1$ (\code{Inv\ub{}d\ub{}step}).
+\end{lemma}
+
+Lemma~\ref{lem:inv-d} eliminates $100\%$ of distinct $I_i \times I_j$, $E_i \times E_j$, and off-diagonal $I_i \times E_j$ ($i \neq j$) pairs in five lines of Lean case-splitting: the only way to enter $I$ or $E$ from outside is at index~$0$ ($P \xrightarrow{b} I_0$ and $S_{m-1} \xrightarrow{b} E_0$), and $a$ increments $I_i$ and $E_i$ synchronously until both wrap at $i = m - 1$ into $(A_d, I_d)$, where $\code{is\allowbreak{}IE}(A_d) = \code{none}$.
+
+Next, \code{A0243} defines a three-layer \emph{acyclic} DAG of closed-form potentials bounded by $B_{\max}$:
+\begin{enumerate}
+  \item \textbf{Layer 1 ($S \times S$ potential \code{p\ub{}ss}):} $p_{SS}(p, p) = 0$, and for $p < q$,
+  \[
+    p_{SS}^{\mathrm{ord}}(p, q) = \min\Bigl(B_{\max},\ (m - p) + 1 + (q - p - 1) W,\ (m - q) + 1 + \bigl((p - R) + (m - q)\bigr) W\Bigr).
+  \]
+  \item \textbf{Layer 2 ($A_0 \times A_z$ wrap potential \code{p\ub{}a0a}):} For $1 \le z < m$,
+  \[
+    p_{A_0 A}(z) = \min\Bigl(B_{\max},\ 1 + (z - 1) W,\ (m - z) + 1 + (m - z - 1) W\Bigr), \quad \text{and } 0 \text{ otherwise.}
+  \]
+  \item \textbf{Layer 3 ($A \times S$ potential \code{p\ub{}as} and $A \times A$ potential \code{p\ub{}aa}):} Defined non-recursively from $p_{SS}$ and $p_{A_0 A}$, incorporating the remainder lookahead $k_0 = (m - x) \bmod L$ in $p_{AA}^{\mathrm{ord}}(x, y)$ when $1 \le k_0 < m - y$ so that $a$-steps across $L$-divisibility boundaries telescope cleanly (\code{sub\allowbreak{}Bellman\ub{}AA\ub{}a}, \code{sub\allowbreak{}Bellman\ub{}AS\ub{}a}, \code{sub\allowbreak{}Bellman\ub{}SS\ub{}a}, \code{sub\allowbreak{}Bellman\ub{}AA\ub{}wrap}).
+\end{enumerate}
+
+In \code{A0244}, we project $Q_d$ onto $\code{ASCore} = \{A_x, S_y\}$ via $\pi_{\mathrm{core}}(A_x) = A_x$, $\pi_{\mathrm{core}}(S_y) = S_y$, $\pi_{\mathrm{core}}(E_0) = S_{m-1}$, $\pi_{\mathrm{core}}(E_i) = A_{i-1}$ ($i \ge 1$), and $\pi_{\mathrm{core}}(P) = \pi_{\mathrm{core}}(I_i) = A_0$ (paying $+1$ in \code{p2} when distinct states share $\pi_{\mathrm{core}}$, such as $(E_0, S_{m-1})$ or $(E_{x+1}, A_x)$ before a $b$-merge), and define the full-automaton lift $\Psi_{\mathrm{inv}}(s_1, s_2)$: $0$ if $s_1 = s_2$, $\mu_P(d)$ if $P \in \{s_1, s_2\}$, and explicit drain minimums on $(I_x, E_x)$, $(I_x, u)$, $(E_x, u)$ (for $u \in A \cup S$), and $(A \cup S)^2$.
+
+\begin{proof}[Proof Summary of Theorem~\ref{thm:not-question} (\code{Psi\ub{}inv\ub{}step}, \code{not\ub{}question} in \code{A0244})]
+For every $d \ge 3$, $s_1, s_2 \in Q_d$ satisfying $\mathrm{Inv}_d(s_1, s_2)$, and $\mathtt{isB} \in \{\mathtt{false}, \mathtt{true}\}$, \code{Psi\ub{}inv\ub{}step} proves
+\[
+  \Psi_{\mathrm{inv}}(s_1, s_2) \le 1 + \Psi_{\mathrm{inv}}\bigl(\code{step\allowbreak{}State}\ s_1\ \mathtt{isB},\ \code{step\allowbreak{}State}\ s_2\ \mathtt{isB}\bigr).
+\]
+At the critical entry transition $(P, u) \xrightarrow{b} (I_0, u \cdot b)$ for $u \neq P$: if $u \in I$, then $(I_0, P)$ still has potential $\mu_P(d)$; if $u \cdot b = E_0$, then $\Psi_{\mathrm{inv}}(I_0, E_0) = \min\bigl(\mu_P(d),\, m + (m - d) + p_{AA}(0, d)\bigr) \ge \mu_P(d) - 1$ since $p_{AA}(0, d) \ge (d - 1) W$ (\code{p\ub{}aa\ub{}0\ub{}d\ub{}ge}) and $m - d + (d - 1) W = m - d + (d - 1)(m - 3d + 1) \ge d W + 1 = B_{\max} - 1$; and if $u \cdot b = S_y$ ($R \le y < m$), then $m$ pure-$a$ steps advance $S_y \mapsto A_y$ while $p_{AA}(d, y) = B_{\max}$ (\code{p\ub{}aa\ub{}d\ub{}ge\ub{}b\allowbreak{}Max}), giving $m + B_{\max} = \mu_P(d) - 1$. Induction over $w \in (\code{Fin}\ 2)^*$ (\code{Psi\ub{}inv\ub{}eval\allowbreak{}State\ub{}le}) gives $\mu_P(d) = \Psi_{\mathrm{inv}}(P, q) \le |w| + 0$ whenever $\delta(P, w) = \delta(q, w)$ with $q \neq P$. Finally, the shortest collision word $w^* = b\,a^{m+1}\,(b\,a^{m - 3d})^d\,b$ of length $1 + (m + 1) + d(m - 3d + 1) + 1 = (m + 1) + (d W + 2) = \mu_P(d)$ merges $P$ with $A_{m-1}$ at $S_{3d}$. Substituting $d = 4C + 3$ yields $\mu_P(d) = C(12 d^2 + 9 d + 1) + (156 C^2 + 276 C + 123) > C n^*(d)$, refuting \code{Research.Question}.
+\end{proof}
+
+\section{The $\frac{1}{8\sqrt{2}}\,n^{3/2}$ Sharp-Ridge Optimum and Three-Letter Collapse}
+\label{sec:sharp-ridge}
+
+Consider the general single-cycle binary clock-and-spent-list template with cycle length $m = R L$, jump parameters $(R, L) = (\alpha d + O(1), \beta d + O(1))$ ($\alpha > 1$, $\beta \ge 1$), and entry/exit funnels $I, E$ of length $\ell = \gamma m + O(d)$ ($0 < \gamma \le 1$). Two structural barriers govern the leading constant of $\mu(P) / n^{3/2}$:
+\begin{enumerate}
+  \item \textbf{Short-Funnel Collapse ($\gamma = 1$) and Exterior Re-Entry Cap ($\min(1, \alpha - 1)$):} If the funnel length satisfies $\ell \le m - R - 1$, then $b\,a^\ell\,b$ (or wraparound into $S$) collides $P$ within $\ell + 2 = O(n)$ letters; thus $\Theta(n^{3/2})$ behavior requires $\gamma = 1$, i.e., $\ell = m - O(d)$. Once $I$ drains into $A_{x_{\mathrm{ent}}}$ after $1 + \ell$ letters while the closest companion $S_R$ advances to $A_{R - (m - \ell)}$, their initial index separation in $A$ is at most $\min(d, R - d) = \min(1, \alpha - 1)\,d + O(1)$, bounding the number of forced contraction laps of length $W = m - R + 1 = \alpha \beta d^2 + O(d)$ by $\min(1, \alpha - 1)\,d + O(1)$.
+  \item \textbf{Variational Envelope Maximization:} With $\gamma = 1$, the total state count is $n = 1 + m + (m - R) + 2\ell = 4 m + O(d) = 4 \alpha \beta\, d^2 + O(d)$, so $n^{3/2} = (4 \alpha \beta)^{3/2} d^3 + O(d^2) = 8 (\alpha \beta)^{3/2} d^3 + O(d^2)$, while $\mu(P) \le \min(1, \alpha - 1)\,d \cdot W + O(d^2) = \min(1, \alpha - 1)\,\alpha \beta\, d^3 + O(d^2)$. Dividing yields
+  \[
+    \limsup_{d \to \infty} \frac{\mu(P)}{n^{3/2}} \le C(\alpha, \beta) := \frac{\min(1, \alpha - 1)\,\alpha \beta}{8 (\alpha \beta)^{3/2}} = \frac{\min(1, \alpha - 1)}{8\sqrt{\alpha \beta}}.
+  \]
+  Since $\beta \ge 1$ enters strictly monotonically in the denominator, $\beta = 1$ ($L = d + 1$) is optimal. On $\beta = 1$, $\frac{\min(1, \alpha - 1)}{8\sqrt{\alpha}}$ strictly increases on $\alpha \in (1, 2]$ and strictly decreases on $\alpha \in [2, \infty)$, achieving its unique maximum $C(2, 1) = \frac{1}{8\sqrt{2}}$ at $\alpha = 2$, whereas $(\alpha, \beta) = (3, 1)$ gives $C(3, 1) = \frac{1}{8\sqrt{3}}$.
+\end{enumerate}
+
+Choosing the minimal integer realization $R = 2d + 1$, $L = d + 1$ ($m = R L = 2d^2 + 3d + 1$, $W = m - R + 1 = 2d^2 + d + 1$) and trimming both funnels to $|I| = |E| = m - d$ with entry point $A_0$ ($I_{m-d-1} \xrightarrow{a} A_0$, $E_{m-d-1} \xrightarrow{a} I_0$) produces the binary family $M_d^{**}$ of order
+\[
+  n^{**}(d) = 1 + m + (m - R) + 2(m - d) = 4m - R - 2d + 1 = 8 d^2 + 8 d + 4
+\]
+(\code{n\allowbreak{}Trimmed d}) and threshold $\mu^{**}(d) = (m - d + 1) + \bigl(d W + 1\bigr) = 2 d^3 + 3 d^2 + 3 d + 3$ (\code{mu\allowbreak{}Trimmed d}). Theorem~\code{trimmed\ub{}funnel\ub{}finite\ub{}d\ub{}domination} (\code{A0244}) proves the exact polynomial identity~\eqref{eq:trimmed-dom}, showing that $\mu^{**}(d) > \frac{1}{8\sqrt{2}}\,(n^{**}(d))^{3/2}$ holds \emph{strictly for every finite $d \in \mathbb{N}$} (at $d = 4$, $n^{**}(4) = 164$ with $\mu^{**}(4) = 191 > 164$; at $d = 8$, $n^{**}(8) = 580$ with $\mu^{**}(8) = 1{,}243$).
+
+\paragraph{Three-Letter Two-Scale Clock Collapse (\code{Tabu \#70}, \code{M\ub{}tabu70} in \code{A0245}).}
+A natural attempt to exceed $\Theta(n^{3/2})$ is to separate the entry pulse $b_{\mathrm{ent}}$ ($P \to I_0$) from a micro-step contraction letter $b_{\mathrm{step}}$ ($R_2 = 1$) across $k = 3$ letters $\{a, b_{\mathrm{ent}}, b_{\mathrm{step}}\}$. However, because $M$ must remain complete and synchronizing without resetting $Q \setminus \{P\}$ back onto $P$ simultaneously, $b_{\mathrm{ent}}(A_{x_{\mathrm{ent}}}) \in b_{\mathrm{ent}}(S)$ forces a $2$-pulse collision $b_{\mathrm{ent}} a^{\ell} b_{\mathrm{ent}}$ in $O(n)$ steps. Module~\code{A0245} formalizes the concrete $6$-state, $3$-letter strongly connected synchronizing witness \code{M\ub{}tabu70 : Automaton 6 3}, proving in \code{tabu70\ub{}two\ub{}scale\ub{}clock\ub{}linear\ub{}collapse} that $[0, 0, 1, 0]$ synchronizes all $6$ states to state~$1$ while state~$0$ merges with state~$1$ in just $2$ steps via $[1, 0]$.
+
+\section{Exact $\lfloor n^2/4 \rfloor$ Corank-One Bound and Structural Automaton Toolkit}
+\label{sec:corank-one}
+
+\subsection{Proof of the Zero-Error $\lfloor n^2/4 \rfloor$ Theorem (\code{A0244}--\code{A0245})}
+
+Assume $M : \code{Automaton}\ n\ k$ ($n \ge 2$) satisfies \code{Strongly\allowbreak{}Connected M}, \code{Synchronizing M}, and \code{Max\allowbreak{}Corank\allowbreak{}One\allowbreak{}Letters M} ($n \le |\delta(Q, a)| + 1$ for every letter $a \in \code{Fin}\ k$).
+
+\begin{lemma}[Word-Corank Subadditivity and Fiber-Overflow Merge; \code{A0244}--\code{A0245}]
+\label{lem:word-corank}
+Under \code{Max\allowbreak{}Corank\allowbreak{}One\allowbreak{}Letters M}:
+\begin{enumerate}
+  \item For every subset $S \subseteq Q$ and letter $a \in \code{Fin}\ k$, $|S| \le |\delta(S, a)| + 1$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}image\ub{}step\ub{}ge}). By induction on $w \in (\code{Fin}\ k)^*, $ $n \le |\delta(Q, w)| + |w|$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}image\ub{}word\ub{}ge}).
+  \item If a word $u$ reaches a fiber $F \subseteq Q$ (collapsed to a single state by $w$) with $|u| + 2 \le |F|$, then $|\delta(Q, u) \cap F| \ge (n - |u|) + |F| - n \ge 2$, forcing an immediate distinct partner $r \neq q$ with $\delta(r, u \mathbin{+\!\!+} w) = \delta(q, u \mathbin{+\!\!+} w)$ (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}fiber\ub{}overflow\ub{}merge}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}[Proof of Theorem~\ref{thm:corank-one} (\code{max\allowbreak{}Corank\allowbreak{}One\ub{}cwa\ub{}quarter\ub{}square} in \code{A0245})]
+Suppose for contradiction that $\neg\code{Merges\allowbreak{}With\allowbreak{}Another}\ M\ q\ w$ holds for every word $w$ of length $|w| \le \lfloor n^2/4 \rfloor$. For each horizon $t \ge 0$, define the reachable unordered companion-pair envelope inside $\code{A0013.all\allowbreak{}Pairs}\ n$ (which has exact cardinality $\binom{n}{2} = \frac{n(n-1)}{2}$):
+\[
+  \mathrm{envL}(t) := \Bigl\{\{x, y\} \in \binom{Q}{2} : \exists r \neq q,\ \exists w \in (\code{Fin}\ k)^*,\ |w| \le t \land \{\delta(q, w), \delta(r, w)\} = \{x, y\}\Bigr\}.
+\]
+We lower-bound $|\mathrm{envL}(\lfloor n^2/4 \rfloor)|$ in two phases:
+\begin{itemize}
+  \item \textbf{Phase 1 (Half-Graph Star-Cone Expansion up to $T = \lfloor n/2 \rfloor - 1$):} By induction on $0 \le m \le T$ ($h_{\mathrm{star}}$ in \code{A0245}), we construct a duplicate-free reachable set $B_m \subseteq Q$ of size $|B_m| = m + 1$ containing $q$ (with reaching words $w_v$ of length $\le m$ from $q$) and a duplicate-free list $E_m \subseteq \mathrm{envL}(m)$ of pairs incident to $B_m$ of size $|E_m| \ge (m + 1)(n - 1 - m)$. At $m = 0$, $B_0 = \{q\}$ and $E_0 = \{\{q, r\} : r \neq q\}$ gives $|E_0| = n - 1$. Given $B_m$ with $m < T$ (so $m + 1 \le T = \lfloor n/2 \rfloor - 1 < n$, ensuring $n - 1 - 2(m + 1) \ge 1$), strong connectivity guarantees an outgoing transition $x \xrightarrow{a} x' \notin B_m$ for some $x \in B_m$, yielding $w' = w_x \mathbin{+\!\!+} [a]$ of length $|w'| \le m + 1$ with $\delta(q, w') = x'$ and $B_{m+1} = \{x'\} \cup B_m$. By Lemma~\ref{lem:word-corank}(1), $|\delta(Q, w')| \ge n - (m + 1)$, so removing $B_{m+1}$ (of size $m + 2$) leaves at least
+  \[
+    |\delta(Q, w') \setminus B_{m+1}| \ge n - (m + 1) - (m + 2) = n - 1 - 2(m + 1)
+  \]
+  states $y \notin B_{m+1}$, each of the form $y = \delta(r, w')$ with $r \neq q$ (since $\delta(q, w') = x' \in B_{m+1}$). None of the unordered pairs $\{x', y\}$ can lie in $E_m$ because neither $x'$ nor $y$ belongs to $B_m$, whereas every pair in $E_m$ has at least one endpoint in $B_m$. Appending these disjoint pairs gives $|E_{m+1}| \ge (m + 1)(n - 1 - m) + \bigl(n - 1 - 2(m + 1)\bigr) = (m + 2)\bigl(n - 1 - (m + 1)\bigr)$. At $m = T = \lfloor n/2 \rfloor - 1$, $|\mathrm{envL}(T)| \ge (T + 1)(n - 1 - T)$.
+  \item \textbf{Phase 2 (Strict One-Pair-Per-Step Growth from $T$ to $\lfloor n^2/4 \rfloor$):} For every $t < \lfloor n^2/4 \rfloor$, $|\mathrm{envL}(t + 1)| \ge |\mathrm{envL}(t)| + 1$ ($h_{\mathrm{step}}$ in \code{A0245}). Indeed, if $\mathrm{envL}(t + 1) = \mathrm{envL}(t)$, then because no pair in $\mathrm{envL}(t)$ can collapse at step $t + 1 \le \lfloor n^2/4 \rfloor$ (which would merge $q$ with its witness $r \neq q$), $\mathrm{envL}(t)$ would be forward-closed under all single letters and hence under the reset word $w_{\mathrm{sync}}$ of $M$, forcing $\{\delta(q, w_{\mathrm{sync}}), \delta(p, w_{\mathrm{sync}})\}$ to remain a distinct pair for $p \neq q$---contradicting \code{Synchronizing M}.
+\end{itemize}
+Summing Phase~1 and $\lfloor n^2/4 \rfloor - T$ steps of Phase~2, and applying \code{exact\ub{}quarter\ub{}square\ub{}identity\ub{}and\ub{}bound} (\code{A0244}), we obtain for both even and odd $n \ge 2$:
+\[
+  2\,|\mathrm{envL}(\lfloor n^2/4 \rfloor)| \ge 2\Bigl((T + 1)(n - 1 - T) + \lfloor n^2/4 \rfloor - T\Bigr) = n^2 - n + 2 > n(n - 1) = 2\,|\code{all\allowbreak{}Pairs}\ n|,
+\]
+contradicting $\mathrm{envL}(\lfloor n^2/4 \rfloor) \subseteq \code{all\allowbreak{}Pairs}\ n$.
+\end{proof}
+
+\subsection{Fitting Stabilization, Half-Codimension Contraction, and Obstruction Catalog}
+\label{subsec:toolkit}
+
+Modules \code{A0238}--\code{A0241} and \code{A0245} formalize additional reusable machinery and structural obstructions (\code{Tabu \#1..\#70}) explaining why classical linear-algebraic and Markov techniques fail on general automata:
+\begin{itemize}
+  \item \textbf{Fitting Stabilization and Periodic-Core Collapse (\code{A0238}, \code{periodic\ub{}core\ub{}fitting\ub{}collapse\ub{}bridge}):} For every automaton $M : \code{Automaton}\ n\ k$ and word $V$, the iterate $W = V^{n - |\mathrm{PerCore}(M, V)|}$ stabilizes exactly onto the periodic core $\mathrm{PerCore}(M, V)$ on which $V$ acts bijectively, enabling intra-cycle merges without repeated projector doubling.
+  \item \textbf{Half-Codimension Entry-Exit and Intransitive Dual-Cut Bounds (\code{A0245}):} Whenever a projector $W$ of rank $m$ has a single persistent basin of fiber size $f_0$ or an intransitive projected surjective semigroup orbit $O_W(y_q) \subsetneq \im(W)$ of size $k_O$ and preimage mass $m_O$, the exit or projected rank-drop length is bounded by $\min(f_0, n - m + 2 - f_0) \le \lfloor (n - m + 2)/2 \rfloor$ (\code{single\ub{}basin\ub{}entry\ub{}exit\ub{}reciprocity}) and $\min(m_O - k_O + 1, n - m + k_O - m_O + 1) \le \lfloor (n - m + 2)/2 \rfloor$ (\code{intransitive\ub{}dual\ub{}cut\ub{}half\ub{}codim\ub{}bound})---cutting Pin's naive $n - m + 1$ codimension step in half.
+  \item \textbf{Algebraic Obstructions (\code{Tabu \#63..\#69}, \code{tabu63\ub{}to\ub{}68\ub{}structural\ub{}obstructions}):}
+  (i)~On the binary strongly connected synchronizing congruence-free Fibonacci automaton $M_\varphi(n)$ ($\delta(i, a) = \min(i+2, n-1)$, $\delta(i, b) = \max(i-1, 0)$, \code{Tabu \#67}), the Perron--Frobenius stationary distribution skews exponentially as $\pi_{\min}^{-1}/n = \Theta(\varphi^n / n)$ even though $\max_q \mu(M_\varphi(n), q) = \lfloor n/3 \rfloor$;
+  (ii)~on Wang and Dong's corank-one family $A_p$ ($n = 3p$, \code{Tabu \#68}), per-state backward-Krylov difference vectors $\mathbf{w}_t \in \mathbb{Q}^Q$ satisfy $\mathbf{w}_t(q_0) = 0$ and span a subspace of dimension at most $3p - 1 < 4p = \mu(A_p, q_0)$, proving that per-state $\mathbb{Q}^Q$ linear algebra cannot certify thresholds above $n - 1$; and
+  (iii)~on $M_d^*$ (\code{Tabu \#69}), $\mu(M_d^*, P) = \Theta(n^{3/2})$ whereas \emph{every other state} $q \in Q_d \setminus \{P\}$ satisfies $\mu(M_d^*, q) = 1$ under a single letter ($a$ or $b$).
+\end{itemize}
+
+\section{$\ge 50\%$ Compaction Verification Audit and Open Problems}
+\label{sec:audit}
+
+Table~\ref{tab:shards} records the exact line counts, public declaration counts, compaction ratios, and SHA-256 digests of the four pure-\code{Std} Lean~4.29.1 settlement shards in \code{LJT-TCS/compress-with-another}. All four modules satisfy the $\le 350$-line per-shard ceiling and collectively achieve a \textbf{$51.07\%$ reduction} from the $1{,}400$-line pre-compaction baseline ($685 \le 700$ lines, down a further $28.65\%$ from the $960$-line initial post-compaction commit \code{6739576fa5}) while preserving $100\%$ identical public signatures ($73$ public theorems and $38$ public definitions/inductives).
+
+\begin{table}[!htbp]
+\centering
+\caption{Verified pure-\code{Std} Lean 4.29.1 settlement modules (\code{A0242}--\code{A0245}) after $51.07\%$ compaction.}
+\label{tab:shards}
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}> {\raggedright\arraybackslash}p{0.28\linewidth} c c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Module (\code{Research/})} & \textbf{Pre / 960 / Now} & \textbf{Cut} & \textbf{Thm/Def} & \textbf{Core Verified Declarations \& SHA-256 Prefix} \\
+\midrule
+\code{A0242\ub{}Sharp\allowbreak{}Ridge\allowbreak{}Clock\allowbreak{}Automaton} & $350 / 235 / \mathbf{173}$ & $-50.57\%$ & $25 / 16$ & \code{M\ub{}d\ub{}star}, \code{n\allowbreak{}Star}, \code{mu\allowbreak{}P}, \code{f\allowbreak{}Jump}, \code{M\ub{}d\ub{}star\ub{}strongly\allowbreak{}Connected}, \code{M\ub{}d\ub{}star\ub{}synchronizing} (\code{16f6bf189611...}) \\
+\code{A0243\ub{}Sub\allowbreak{}Bellman\allowbreak{}Core\allowbreak{}Inequalities} & $350 / 272 / \mathbf{162}$ & $-53.71\%$ & $21 / 9$ & \code{Inv\ub{}d}, \code{Inv\ub{}d\ub{}step}, \code{p\ub{}ss}, \code{p\ub{}a0a}, \code{p\ub{}as}, \code{p\ub{}aa}, \code{sub\allowbreak{}Bellman\ub{}*} (\code{4444ac31b6a6...}) \\
+\code{A0244\ub{}Question\allowbreak{}Refutation\allowbreak{}And\allowbreak{}Quarter\allowbreak{}Square} & $350 / 304 / \mathbf{245}$ & $-30.00\%$ & $16 / 10$ & \code{Psi\ub{}inv\ub{}step}, \code{not\ub{}merges\allowbreak{}With\allowbreak{}Another\ub{}P\ub{}lt\ub{}mu\allowbreak{}P}, \textbf{\code{not\ub{}question}}, \code{trimmed\ub{}funnel\ub{}finite\ub{}d\ub{}domination} (\code{fb51ad57ca7f...}) \\
+\code{A0245\ub{}Epoch9\allowbreak{}Tabu\allowbreak{}Countermodels61\allowbreak{}To70} & $350 / 149 / \mathbf{105}$ & $-70.00\%$ & $11 / 3$ & \textbf{\code{max\allowbreak{}Corank\allowbreak{}One\ub{}cwa\ub{}quarter\ub{}square}}, \textbf{\code{corank\allowbreak{}One\ub{}cwa\ub{}quarter\ub{}square}}, \code{M\ub{}tabu70}, \code{epoch9\ub{}master\ub{}settlement} (\code{81930fba674a...}) \\
+\midrule
+\textbf{Total (\code{A0242}--\code{A0245})} & $1{,}400 / 960 / \mathbf{685}$ & $\mathbf{-51.07\%}$ & $\mathbf{73 / 38}$ & Full repo: $729$ \code{.lean} files ($152{,}735$ lines), $15{,}194$ audited \code{Research.*} theorems, $3{,}522$ \code{Current}-scoped \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All four verification gates pass on the $685$-line compacted tree:
+(Gate~1)~byte-for-byte SHA-256 integrity on all $722$ frozen baseline files plus all four Epoch~8 bridge modules \code{A0238}--\code{A0241} and strictly append-only \code{Research/Current.lean} ($201$ lines), with zero \code{Mathlib} imports and zero forbidden tokens (\code{sorry}, \code{sorry\allowbreak{}Ax}, \code{admit}, \code{native\ub{}decide}, custom \code{axiom}, \code{local notation}, \code{max\allowbreak{}Heartbeats});
+(Gate~2)~clean \code{lake build --no-ansi} with zero errors and zero warnings across \code{A0242}--\code{A0245} and \code{Research.Current};
+(Gate~3)~\code{Generated\allowbreak{}Audit.lean} certifying all $15{,}194$ \code{Research.*} theorems under [\code{propext}, \code{Classical.choice}, \code{Quot.sound}] alone; and
+(Gate~4)~standalone \code{leanchecker --fresh} kernel replay (`exit 0`) across \code{Research.Current} and \code{Research.A0242}--\code{Research.A0245}.
+
+\paragraph{Two Crisp Open Frontiers.}
+With Szyku\l{}a's general Conjecture~6 refuted in Lean~4.29.1, two quantitative questions dominate the compress-with-another landscape:
+\begin{enumerate}
+  \item \textbf{General Worst-Case Exponent Gap ($\Omega(n^{3/2})$ vs.\ $\frac{n^2}{4} + O(n^{5/3})$):} What is the true worst-case growth rate of $\max_{M, q} \mu(M, q)$ over all strongly connected synchronizing $n$-state automata---is $\Theta(n^{3/2})$ optimal (as in Theorem~\ref{thm:sharp-ridge} and~\cite{DouglasMghirbi2026}), or can multi-stage clock cascades approach $\Theta(n^2)$ toward Su's $\frac{n^2}{4} + O(n^{5/3})$ ceiling~\cite{Su2026}?
+  \item \textbf{Corank-One Linearity (\code{Binary\allowbreak{}Corank\allowbreak{}One\allowbreak{}Linear\allowbreak{}Conjecture}):} For strongly connected synchronizing automata satisfying \code{Corank\allowbreak{}One\allowbreak{}Letters M}, can the gap between Wang and Dong's $\frac{4}{3}n$ lower bound~\cite{WangDong2026} and our exact $\lfloor n^2/4 \rfloor$ Theorem~\ref{thm:corank-one} upper bound be closed to $O(n)$?
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{Cerny1964}
+J.~\v{C}ern\'y,
+``Pozn\'amka k homog\'ennym experimentom s kone\v{c}n\'ymi automatmi,''
+\emph{Matematicko-fyzik\'alny \v{c}asopis} \textbf{14}(3), 208--216, 1964.
+\url{https://dml.cz/handle/10338.dmlcz/126647}
+
+\bibitem{DouglasMghirbi2026}
+S.~Douglas and N.~Mghirbi,
+``Quadratic extension of reachable images and superlinear merging of a prescribed state: Local bounds for reset words in binary synchronizing automata,''
+\emph{finite.works}, version~1.0.0, 20~December 2026, 37~pp.
+Zenodo DOI: \href{https://doi.org/10.5281/zenodo.25461657}{\code{10.5281/zenodo.25461657}};
+web record: \url{https://finite.works/papers/synchronization-local-bounds-reset-words/}
+
+\bibitem{Dzyga2018}
+M.~D\.zyga,
+\emph{Synchronizing Automata with Extremal Properties},
+Master's thesis, University of Wroc\l{}aw, 2018.
+
+\bibitem{Pin1978}
+J.-E.~Pin,
+``Utilisation de l'alg\`ebre lin\'eaire en th\'eorie des automates,''
+\emph{Actes du premier colloque AFCET-SMF de math\'ematiques appliqu\'ees}, pp.~85--92, 1978.
+
+\bibitem{Su2026}
+X.~Su,
+``A one-quarter bound for merging a specified state,''
+Hexagon preprint \href{https://hexagonmath.org/2612.02740v1}{\code{hexagon:2612.02740v1}}, 13/16~December 2026, 6~pp.
+Zenodo DOI: \href{https://doi.org/10.5281/zenodo.25242883}{\code{10.5281/zenodo.25242883}}
+
+\bibitem{Szykula2026}
+M.~Szyku\l{}a,
+``Synchronizing Automata: Open Problems,''
+\emph{Electronic Proceedings in Theoretical Computer Science (EPTCS)} \textbf{451} (AFL~2026), pp.~33--47, 2026;
+revised version \href{https://arxiv.org/abs/2608.24245}{\code{ar\allowbreak{}Xiv:2608.24245v2}} [cs.FL], 18~November 2026.
+DOI: \href{https://doi.org/10.4204/EPTCS.451.3}{\code{10.4204/EPTCS.451.3}}
+
+\bibitem{Volkov2022}
+M.~V.~Volkov,
+``Synchronization of finite automata,''
+\emph{Russian Mathematical Surveys} \textbf{77}(5), 819--891, 2022.
+DOI: \href{https://doi.org/10.4213/rm10005e}{\code{10.4213/rm10005e}}
+
+\bibitem{WangDong2026}
+Q.~Wang and D.~Dong,
+``An exact compress-with-another threshold in a binary automaton family'' (v1 by Q.~Wang: ``The compress-with-another threshold of Szyku\l{}a's Figure~3 family,'' 5~October 2026),
+\href{https://arxiv.org/abs/2610.07044}{\code{ar\allowbreak{}Xiv:2610.07044v2}} [cs.FL], 10~November 2026, 9~pp.
+DOI: \href{https://doi.org/10.48550/arXiv.2610.07044}{\code{10.48550/ar\allowbreak{}Xiv.2610.07044}}
+
+\end{thebibliography}
+
+\end{document}
